@@ -2,87 +2,79 @@ package main
 
 import (
     "fmt"
+    "log"
+
+    "prFlowers/database"
     "prFlowers/models"
 )
 
-func calculateTotal(
-    bouquets []models.Bouquet,
-    cart map[uint]int,
-) float64 {
-
-    total := 0.0
-
-    for _, bouquet := range bouquets {
-        quantity := cart[bouquet.ID]
-
-        if quantity > 0 && bouquet.InStock {
-            total += bouquet.Price * float64(quantity)
-        }
-    }
-
-    return total
-}
-
 func main() {
 
-    bouquets := []models.Bouquet{
-        {
-            ID: 1,
-            Name: "Красные розы",
-            Price: 3500,
-            InStock: true,
-        },
-        {
-            ID: 2,
-            Name: "Белые тюльпаны",
-            Price: 2500,
-            InStock: true,
-        },
-        {
-            ID: 3,
-            Name: "Ромашки",
-            Price: 1500,
-            InStock: false,
-        },
-    }
-
-    cart := map[uint]int{
-        1: 2,
-        2: 1,
-    }
-
-    fmt.Println("Магазин Flower Delivery")
-    fmt.Println("Наши букеты:")
-
-    for _, bouquet := range bouquets {
-        if bouquet.IsAvailable() {
-            fmt.Println(bouquet.Name, "-", bouquet.Price, "руб.")
-        }
-    }
-
-    total := calculateTotal(bouquets, cart)
-
-    fmt.Println("Сумма заказа:", total, "руб.")
-
-    user := models.User{
-        Name: "Анна",
-        Role: "admin",
-    }
-
-    if user.IsAdmin() {
-        fmt.Println("Пользователь является администратором")
-    }
-
-    order := models.Order{
-        ID: 1,
-        Status: models.StatusNew,
-    }
-
-    err := order.SetStatus(models.StatusAccepted)
-
+    db, err := database.ConnectDB()
     if err != nil {
-        fmt.Println("Ошибка:", err)
-    } else {
-        fmt.Println("Статус заказа:", order.Status)
+        log.Fatal(err)
     }
+
+    err = db.AutoMigrate(
+        &models.User{},
+        &models.Bouquet{},
+        &models.Order{},
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    // CREATE: создаём букет
+
+    bouquet := models.Bouquet{
+        Name:        "Розовые розы",
+        Description: "Букет из 15 роз",
+        Price:       3500,
+        Image:       "roses.jpg",
+        InStock:     true,
+    }
+
+    result := db.Create(&bouquet)
+
+    if result.Error != nil {
+        log.Fatal(result.Error)
+    }
+
+    fmt.Println("Букет добавлен!")
+
+    // READ: получаем список букетов
+
+    var bouquets []models.Bouquet
+
+    result = db.Find(&bouquets)
+
+    if result.Error != nil {
+        log.Fatal(result.Error)
+    }
+
+    fmt.Println("Список букетов:")
+
+    for _, item := range bouquets {
+        fmt.Println(item.ID, item.Name, item.Price)
+    }
+
+    // UPDATE: изменяем цену
+
+    result = db.Model(&bouquet).Update("Price", 3900)
+
+    if result.Error != nil {
+        log.Fatal(result.Error)
+    }
+
+    fmt.Println("Цена букета изменена!")
+
+    // DELETE: удаляем букет
+
+    result = db.Delete(&bouquet)
+
+    if result.Error != nil {
+        log.Fatal(result.Error)
+    }
+
+    fmt.Println("Букет удалён!")
 }
