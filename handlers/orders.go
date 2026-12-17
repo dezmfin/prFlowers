@@ -2,23 +2,26 @@ package handlers
 
 import (
     "context"
+    "errors"
     "html/template"
     "log"
     "net/http"
     "strconv"
     "strings"
 
+    "gorm.io/gorm"
     "prFlowers/models"
 )
 
-// Интерфейс для работы с базой данных
 type OrderStore interface {
+    ByUser(ctx context.Context, userID uint) ([]models.Order, error)
+
     Create(ctx context.Context, order *models.Order) error
-    All(ctx context.Context) ([]models.Order, error)
-    Find(ctx context.Context, id uint) (models.Order, error)
-    Update(ctx context.Context, order *models.Order) error
-    Delete(ctx context.Context, id uint) error
+
+    Cancel(ctx context.Context, userID uint, orderID uint) error
+
     Bouquets(ctx context.Context) ([]models.Bouquet, error)
+
     Bouquet(ctx context.Context, id uint) (models.Bouquet, error)
 }
 
@@ -26,16 +29,33 @@ type OrderHandler struct {
     Store OrderStore
 }
 
-// Данные для HTML-страницы
 type OrderPageData struct {
-    Orders   []models.Order
-    Bouquets []models.Bouquet
-    Order    models.Order
+    Orders          []models.Order
+    Bouquets        []models.Bouquet
+    UserName        string
+    SelectedBouquet uint
 }
 
-// Отображение страницы заказов
+// Отображение личного кабинета
 func (h *OrderHandler) Page(w http.ResponseWriter, r *http.Request) {
-    orders, err := h.Store.All(r.Context())
+    user, ok := userFromRequest(r)
+
+    if !ok {
+        http.Redirect(w, r, "/login", http.StatusSeeOther)
+        return
+    }
+
+    if user.IsAdmin() {
+        http.Redirect(w, r, "/admin", http.StatusSeeOther)
+        return
+    }
+
+    if user.Role != models.RoleUser {
+        http.Error(w, "Доступ запрещён", 403)
+        return
+    }
+
+    orders, err := h.Store.ByUser(r.Context(), user.ID)
 
     if err != nil {
         http.Error(w, "Ошибка загрузки заказов", 500)
@@ -49,61 +69,42 @@ func (h *OrderHandler) Page(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    order := models.Order{
-        Quantity: 1,
-        Status: models.StatusNew,
-    }
-
-    // Выбор букета из каталога
     bouquetID, _ := strconv.ParseUint(
         r.URL.Query().Get("bouquet_id"), 10, 32,
     )
 
-    order.BouquetID = uint(bouquetID)
-
-    // Получение заказа при редактировании
-    edit := r.URL.Query().Get("edit")
-
-    if edit != "" {
-        id, err := strconv.ParseUint(edit, 10, 32)
-
-        if err != nil || id == 0 {
-            http.Error(w, "Неправильный ID", 400)
-            return
-        }
-
-        order, err = h.Store.Find(r.Context(), uint(id))
-
-        if err != nil {
-            http.Error(w, "Не удалось получить заказ", 500)
-            return
-        }
-    }
-
     data := OrderPageData{
-        Orders: orders,
-        Bouquets: bouquets,
-        Order: order,
+        Orders:          orders,
+        Bouquets:        bouquets,
+        UserName:        user.Name,
+        SelectedBouquet: uint(bouquetID),
     }
 
     renderPage(w, "templates/orders.html", data)
 }
 
-// Создание или изменение заказа
+// Создание заказа
 func (h *OrderHandler) Save(w http.ResponseWriter, r *http.Request) {
-    err := r.ParseForm()
+    user, ok := userFromRequest(r)
 
-    if err != nil {
-        http.Error(w, "Ошибка формы", 400)
+    if !ok || user.Role != models.RoleUser {
+        http.Error(w, "Доступ запрещён", 403)
         return
     }
 
-    bouquetID, err1 := strconv.ParseUint(r.FormValue("bouquet_id"), 10, 32)
+    bouquetID, err1 := strconv.ParseUint(
+        r.FormValue("bouquet_id"), 10, 32,
+    )
+
     quantity, err2 := strconv.Atoi(r.FormValue("quantity"))
+
     address := strings.TrimSpace(r.FormValue("address"))
+
     payment := r.FormValue("payment_method")
 
-    if err1 != nil || err2 != nil || bouquetID == 0 || quantity < 1 || address == "" {
+    if err1 != nil || err2 != nil ||
+        bouquetID == 0 || quantity < 1 || address == "" {
+
         http.Error(w, "Заполните все поля", 400)
         return
     }
@@ -113,7 +114,9 @@ func (h *OrderHandler) Save(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    bouquet, err := h.Store.Bouquet(r.Context(), uint(bouquetID))
+    bouquet, err := h.Store.Bouquet(
+        r.Context(), uint(bouquetID),
+    )
 
     if err != nil {
         http.Error(w, "Не удалось получить букет", 400)
@@ -126,56 +129,33 @@ func (h *OrderHandler) Save(w http.ResponseWriter, r *http.Request) {
     }
 
     order := models.Order{
-        Status: models.StatusNew,
+        UserID:        user.ID,
+        BouquetID:     uint(bouquetID),
+        Quantity:      quantity,
+        Address:       address,
+        PaymentMethod: payment,
+        Status:        models.StatusNew,
     }
 
-    // Если указан ID, редактируем существующий заказ
-    if r.FormValue("id") != "" {
-        id, err := strconv.ParseUint(r.FormValue("id"), 10, 32)
-
-        if err != nil || id == 0 {
-            http.Error(w, "Неправильный ID", 400)
-            return
-        }
-
-        order, err = h.Store.Find(r.Context(), uint(id))
-
-        if err != nil {
-            http.Error(w, "Не удалось получить заказ", 500)
-            return
-        }
-
-        err = order.SetStatus(
-            models.OrderStatus(r.FormValue("status")),
-        )
-
-        if err != nil {
-            http.Error(w, err.Error(), 400)
-            return
-        }
-    }
-
-    order.BouquetID = uint(bouquetID)
-    order.Quantity = quantity
-    order.Address = address
-    order.PaymentMethod = payment
-
-    if order.ID == 0 {
-        err = h.Store.Create(r.Context(), &order)
-    } else {
-        err = h.Store.Update(r.Context(), &order)
-    }
+    err = h.Store.Create(r.Context(), &order)
 
     if err != nil {
-        http.Error(w, "Ошибка сохранения заказа", 500)
+        http.Error(w, "Ошибка создания заказа", 500)
         return
     }
 
     http.Redirect(w, r, "/orders", http.StatusSeeOther)
 }
 
-// Удаление заказа
+// Отмена заказа
 func (h *OrderHandler) Delete(w http.ResponseWriter, r *http.Request) {
+    user, ok := userFromRequest(r)
+
+    if !ok || user.Role != models.RoleUser {
+        http.Error(w, "Доступ запрещён", 403)
+        return
+    }
+
     id, err := strconv.ParseUint(r.FormValue("id"), 10, 32)
 
     if err != nil || id == 0 {
@@ -183,17 +163,22 @@ func (h *OrderHandler) Delete(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    err = h.Store.Delete(r.Context(), uint(id))
+    err = h.Store.Cancel(r.Context(), user.ID, uint(id))
+
+    if errors.Is(err, gorm.ErrRecordNotFound) {
+        http.Error(w, "Заказ не найден или его нельзя отменить", 404)
+        return
+    }
 
     if err != nil {
-        http.Error(w, "Ошибка удаления", 500)
+        http.Error(w, "Ошибка отмены заказа", 500)
         return
     }
 
     http.Redirect(w, r, "/orders", http.StatusSeeOther)
 }
 
-// Универсальная функция отображения HTML-страниц
+// Универсальное отображение HTML-страниц
 func renderPage[T any](w http.ResponseWriter, filename string, data T) {
     page, err := template.ParseFiles(filename)
 
