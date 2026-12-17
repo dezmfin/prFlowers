@@ -53,6 +53,7 @@ func TestOrderCRUD(t *testing.T) {
         Address: "Тестовый адрес",
         PaymentMethod: "cash",
         Status: models.StatusNew,
+		UserID: 1,
     }
 
     err = store.Create(ctx, &order)
@@ -83,11 +84,25 @@ func TestOrderCRUD(t *testing.T) {
         t.Fatal("Ошибка изменения заказа:", err)
     }
 
-    // Удаление заказа
-    err = store.Delete(ctx, order.ID)
+        // Проверяем, что второй покупатель не видит чужой заказ
+    orders, err = store.ByUser(ctx, 2)
+
+    if err != nil || len(orders) != 0 {
+        t.Fatal("Пользователь видит чужие заказы")
+    }
+
+    // Второй покупатель не может отменить чужой заказ
+    err = store.Cancel(ctx, 2, order.ID)
+
+    if err == nil {
+        t.Fatal("Чужой заказ был отменён")
+    }
+
+    // Владелец может отменить свой новый заказ
+    err = store.Cancel(ctx, 1, order.ID)
 
     if err != nil {
-        t.Fatal(err)
+        t.Fatal("Ошибка отмены заказа:", err)
     }
 
     orders, err = store.All(ctx)
