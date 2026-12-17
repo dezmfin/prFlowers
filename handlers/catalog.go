@@ -15,7 +15,7 @@ func CatalogHandler(db *gorm.DB) http.HandlerFunc {
 		result := db.WithContext(r.Context()).Find(&bouquets)
 		if result.Error != nil {
 			log.Println("Ошибка загрузки букетов из базы данных:", result.Error)
-			http.Error(w, "Ошиюка загрузки каталога", http.StatusInternalServerError)
+			http.Error(w, "Ошибка загрузки каталога", http.StatusInternalServerError)
 			return
 		}
 
