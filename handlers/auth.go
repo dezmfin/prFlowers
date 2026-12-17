@@ -93,3 +93,25 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
     http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
+
+// Переход в личный кабинет
+func (h *AuthHandler) Account(w http.ResponseWriter, r *http.Request) {
+    user, ok := userFromRequest(r)
+
+    if !ok {
+        http.Redirect(w, r, "/login", http.StatusSeeOther)
+        return
+    }
+
+    if user.IsAdmin() {
+        http.Redirect(w, r, "/admin", http.StatusSeeOther)
+        return
+    }
+
+    if user.Role == models.RoleUser {
+        http.Redirect(w, r, "/orders", http.StatusSeeOther)
+        return
+    }
+
+    http.Error(w, "Доступ запрещён", 403)
+}
