@@ -132,6 +132,7 @@ func (h *OrderHandler) Save(w http.ResponseWriter, r *http.Request) {
         UserID:        user.ID,
         BouquetID:     uint(bouquetID),
         Quantity:      quantity,
+		TotalPrice:    bouquet.Price * float64(quantity),
         Address:       address,
         PaymentMethod: payment,
         Status:        models.StatusNew,
