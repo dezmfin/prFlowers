@@ -56,3 +56,40 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
     http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
+// Отображение страницы входа
+func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
+    renderPage(w, "templates/login.html", "")
+}
+
+// Вход в аккаунт
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+    email := r.FormValue("email")
+    password := r.FormValue("password")
+
+    user, err := h.Users.FindByEmail(r.Context(), email)
+
+    if err != nil || !database.CheckPassword(user, password) {
+        renderPage(w, "templates/login.html", "Неверная почта или пароль")
+        return
+    }
+
+    err = startSession(w, r, user.ID)
+
+    if err != nil {
+        http.Error(w, "Ошибка создания сессии", 500)
+        return
+    }
+
+    if user.IsAdmin() {
+        http.Redirect(w, r, "/admin", http.StatusSeeOther)
+    } else {
+        http.Redirect(w, r, "/orders", http.StatusSeeOther)
+    }
+}
+
+// Выход из аккаунта
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+    endSession(w, r)
+
+    http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
