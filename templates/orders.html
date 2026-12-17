@@ -98,32 +98,34 @@
 <nav>
     <a href="/">Главная</a>
     <a href="/bouquets">Каталог</a>
-    <a href="/orders">Заказы</a>
+    <a href="/orders">Мои заказы</a>
 </nav>
 
 <main>
 
-    {{if .Order.ID}}
-        <h2>Редактирование заказа</h2>
-    {{else}}
-        <h2>Новый заказ</h2>
-    {{end}}
+    <main>
+
+    <h2>Здравствуйте, {{.UserName}}!</h2>
+
+    <form method="POST" action="/logout">
+        <button type="submit">Выйти из аккаунта</button>
+    </form>
+
+    <h2>Оформить заказ</h2>
 
     <form method="POST" action="/orders/save">
-
-        {{if .Order.ID}}
-            <input type="hidden" name="id" value="{{.Order.ID}}">
-        {{end}}
 
         <label>Выберите букет:</label>
 
         <select name="bouquet_id" required>
 
+            <option value="">Выберите букет</option>
+
             {{range .Bouquets}}
 
                 {{if .InStock}}
 
-                    <option value="{{.ID}}" {{if eq .ID $.Order.BouquetID}}selected {{end}}>
+                    <option value="{{.ID}}" {{if eq .ID $.SelectedBouquet}}selected {{end}}>
                         {{.Name}} — {{.Price}} ₽
                     </option>
 
@@ -136,60 +138,27 @@
         <label>Количество:</label>
 
         <input type="number" name="quantity"
-               min="1" value="{{.Order.Quantity}}" required>
+               min="1" value="1" required>
 
         <label>Адрес доставки:</label>
 
-        <input type="text" name="address"
-               value="{{.Order.Address}}" required>
+        <input type="text" name="address" required>
 
         <label>Способ оплаты:</label>
 
         <select name="payment_method">
 
-            <option value="cash" {{if eq .Order.PaymentMethod "cash"}}selected {{end}}>
-                Наличными
-            </option>
+            <option value="cash">Наличными</option>
 
-            <option value="card" {{if eq .Order.PaymentMethod "card"}}selected {{end}}>
-                Картой онлайн
-            </option>
+            <option value="card">Картой при получении</option>
 
         </select>
 
-        {{if .Order.ID}}
-
-            <label>Статус заказа:</label>
-
-            <select name="status">
-
-                <option value="new" {{if eq .Order.Status "new"}}selected {{end}}>
-                    Новый
-                </option>
-
-                <option value="accepted" {{if eq .Order.Status "accepted"}}selected {{end}}>
-                    Принят
-                </option>
-
-                <option value="delivered" {{if eq .Order.Status "delivered"}}selected {{end}}>
-                    Доставлен
-                </option>
-
-            </select>
-
-            <button type="submit">Сохранить</button>
-
-            <a href="/orders">Отмена</a>
-
-        {{else}}
-
-            <button type="submit">Оформить заказ</button>
-
-        {{end}}
+        <button type="submit">Оформить заказ</button>
 
     </form>
 
-    <h2>Список заказов</h2>
+    <h2>Мои заказы</h2>
 
     {{range .Orders}}
 
@@ -200,9 +169,11 @@
             {{$order := .}}
 
             {{range $.Bouquets}}
+
                 {{if eq .ID $order.BouquetID}}
                     <p>Букет: {{.Name}}</p>
                 {{end}}
+
             {{end}}
 
             <p>Количество: {{.Quantity}}</p>
@@ -210,40 +181,54 @@
             <p>Адрес: {{.Address}}</p>
 
             <p>Способ оплаты:
+
                 {{if eq .PaymentMethod "cash"}}
                     Наличными
                 {{else}}
                     Картой при получении
                 {{end}}
+
             </p>
 
             <p>Статус:
+
                 {{if eq .Status "new"}}
                     Новый
+
                 {{else if eq .Status "accepted"}}
                     Принят
-                {{else}}
+
+                {{else if eq .Status "delivered"}}
                     Доставлен
+
+                {{else}}
+                    {{.Status}}
+
                 {{end}}
+
             </p>
 
-            <a href="/orders?edit={{.ID}}">Изменить заказ</a>
+            {{if eq .Status "new"}}
 
-            <form method="POST" action="/orders/delete">
+                <form method="POST" action="/orders/delete">
 
-                <input type="hidden" name="id" value="{{.ID}}">
+                    <input type="hidden" name="id" value="{{.ID}}">
 
-                <button type="submit">Удалить заказ</button>
+                    <button type="submit">Отменить заказ</button>
 
-            </form>
+                </form>
+
+            {{end}}
 
         </div>
 
     {{else}}
 
-        <p>Заказов пока нет.</p>
+        <p>У вас пока нет заказов.</p>
 
     {{end}}
+
+</main>
 
 </main>
 
