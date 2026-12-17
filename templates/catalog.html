@@ -120,7 +120,7 @@
         <p class="price">{{printf "%.2f" .Price}} ₽</p>
 
         {{if .InStock}}
-            <p>Нет в наличии</p>
+            <p>В наличии</p>
             <a href="/orders?bouquet_id={{.ID}}" class="order-button">
                 Заказать
             </a>
