@@ -85,6 +85,12 @@
             padding: 0;
             margin: 0;
         }
+
+        .total {
+            color: #b64d78;
+            font-size: 22px;
+            font-weight: bold;
+        }
     </style>
 </head>
 
@@ -148,9 +154,9 @@
 
         <select name="payment_method">
 
-            <option value="cash">Наличными</option>
+            <option value="cash">Наличными при получении</option>
 
-            <option value="card">Картой при получении</option>
+            <option value="card">Картой онлайн</option>
 
         </select>
 
@@ -177,6 +183,15 @@
             {{end}}
 
             <p>Количество: {{.Quantity}}</p>
+
+            {{if gt .TotalPrice 0.0}}
+            <p class="total">
+                Итого: {{printf "%.2f" .TotalPrice}} ₽
+            </p>
+            
+            {{else}}
+            <p>Сумма старого заказа не сохранена</p>
+            {{end}}
 
             <p>Адрес: {{.Address}}</p>
 
