@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Заказы — Flower Delivery</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff0f5;
+            color: #713c55;
+        }
+
+        header {
+            background: #e8a4bd;
+            color: white;
+            padding: 20px;
+            font-size: 30px;
+            font-style: italic;
+        }
+
+        nav {
+            background: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 25px;
+            font-style: italic;
+        }
+
+        nav a {
+            color: #b64d78;
+            margin: 15px;
+            text-decoration: none;
+        }
+
+        main {
+            max-width: 700px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        h2 {
+            color: #b64d78;
+        }
+
+        form, .order {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e8a4bd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #d979a0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+
+        a {
+            color: #b64d78;
+        }
+
+        .order form {
+            padding: 0;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌸 Flower Delivery</h1>
+    <p>Оформление заказов</p>
+</header>
+
+<nav>
+    <a href="/">Главная</a>
+    <a href="/bouquets">Каталог</a>
+    <a href="/orders">Заказы</a>
+</nav>
+
+<main>
+
+    {{if .Order.ID}}
+        <h2>Редактирование заказа</h2>
+    {{else}}
+        <h2>Новый заказ</h2>
+    {{end}}
+
+    <form method="POST" action="/orders/save">
+
+        {{if .Order.ID}}
+            <input type="hidden" name="id" value="{{.Order.ID}}">
+        {{end}}
+
+        <label>Выберите букет:</label>
+
+        <select name="bouquet_id" required>
+
+            {{range .Bouquets}}
+
+                {{if .InStock}}
+
+                    <option value="{{.ID}}" {{if eq .ID $.Order.BouquetID}}selected {{end}}>
+                        {{.Name}} — {{.Price}} ₽
+                    </option>
+
+                {{end}}
+
+            {{end}}
+
+        </select>
+
+        <label>Количество:</label>
+
+        <input type="number" name="quantity"
+               min="1" value="{{.Order.Quantity}}" required>
+
+        <label>Адрес доставки:</label>
+
+        <input type="text" name="address"
+               value="{{.Order.Address}}" required>
+
+        <label>Способ оплаты:</label>
+
+        <select name="payment_method">
+
+            <option value="cash" {{if eq .Order.PaymentMethod "cash"}}selected {{end}}>
+                Наличными
+            </option>
+
+            <option value="card" {{if eq .Order.PaymentMethod "card"}}selected {{end}}>
+                Картой при получении
+            </option>
+
+        </select>
+
+        {{if .Order.ID}}
+
+            <label>Статус заказа:</label>
+
+            <select name="status">
+
+                <option value="new" {{if eq .Order.Status "new"}}selected {{end}}>
+                    Новый
+                </option>
+
+                <option value="accepted" {{if eq .Order.Status "accepted"}}selected {{end}}>
+                    Принят
+                </option>
+
+                <option value="delivered" {{if eq .Order.Status "delivered"}}selected {{end}}>
+                    Доставлен
+                </option>
+
+            </select>
+
+            <button type="submit">Сохранить</button>
+
+            <a href="/orders">Отмена</a>
+
+        {{else}}
+
+            <button type="submit">Оформить заказ</button>
+
+        {{end}}
+
+    </form>
+
+    <h2>Список заказов</h2>
+
+    {{range .Orders}}
+
+        <div class="order">
+
+            <h3>Заказ №{{.ID}}</h3>
+
+            {{$order := .}}
+
+            {{range $.Bouquets}}
+                {{if eq .ID $order.BouquetID}}
+                    <p>Букет: {{.Name}}</p>
+                {{end}}
+            {{end}}
+
+            <p>Количество: {{.Quantity}}</p>
+
+            <p>Адрес: {{.Address}}</p>
+
+            <p>Способ оплаты:
+                {{if eq .PaymentMethod "cash"}}
+                    Наличными
+                {{else}}
+                    Картой при получении
+                {{end}}
+            </p>
+
+            <p>Статус:
+                {{if eq .Status "new"}}
+                    Новый
+                {{else if eq .Status "accepted"}}
+                    Принят
+                {{else}}
+                    Доставлен
+                {{end}}
+            </p>
+
+            <a href="/orders?edit={{.ID}}">Изменить заказ</a>
+
+            <form method="POST" action="/orders/delete">
+
+                <input type="hidden" name="id" value="{{.ID}}">
+
+                <button type="submit">Удалить заказ</button>
+
+            </form>
+
+        </div>
+
+    {{else}}
+
+        <p>Заказов пока нет.</p>
+
+    {{end}}
+
+</main>
+
+</body>
+</html>
