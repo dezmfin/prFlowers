@@ -12,7 +12,7 @@ const (
 
 type Order struct {
     ID            uint
-    UserID        uint
+    UserID        UserID
     BouquetID     uint
     Quantity      int
     Address       string
@@ -33,5 +33,6 @@ func (o *Order) SetStatus(status OrderStatus) error {
     }
 
     o.Status = status
+
     return nil
 }
