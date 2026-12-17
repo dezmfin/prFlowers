@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Панель администратора</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff0f5;
+            color: #713c55;
+        }
+
+        header {
+            background: #e8a4bd;
+            color: white;
+            padding: 20px;
+            font-size: 30px;
+            font-style: italic;
+        }
+
+        nav {
+            background: white;
+            text-align: center;
+            padding: 15px;
+        }
+
+        nav a {
+            color: #b64d78;
+            margin: 15px;
+            font-size: 22px;
+            text-decoration: none;
+        }
+
+        main {
+            max-width: 900px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        h2 {
+            color: #b64d78;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+        }
+
+        input:not([type="checkbox"]), textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e8a4bd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #d979a0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-top: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌸 Flower Delivery</h1>
+    <p>Панель администратора</p>
+</header>
+
+<nav>
+    <a href="/">Главная</a>
+    <a href="/bouquets">Каталог</a>
+    <a href="/admin">Управление магазином</a>
+</nav>
+
+<main>
+
+    <h2>Здравствуйте, {{.UserName}}!</h2>
+
+    <form method="POST" action="/logout">
+        <button type="submit">Выйти из аккаунта</button>
+    </form>
+
+    <h2>Добавить букет</h2>
+
+    <div class="card">
+
+        <form method="POST" action="/admin/bouquets/create">
+
+            <label>Название:</label>
+            <input type="text" name="name" required>
+
+            <label>Описание:</label>
+            <textarea name="description" rows="3" required></textarea>
+
+            <label>Цена:</label>
+            <input type="number" name="price"
+                   min="0.01" step="0.01" required>
+
+            <label>Ссылка на фотографию:</label>
+            <input type="url" name="image">
+
+            <label>
+                <input type="checkbox" name="in_stock"
+                       value="yes" checked>
+                В наличии
+            </label>
+
+            <button type="submit">Добавить букет</button>
+
+        </form>
+
+    </div>
+
+    <h2>Управление букетами</h2>
+
+    {{range .Bouquets}}
+
+        <div class="card">
+
+            <h3>{{.Name}}</h3>
+
+            <p>{{.Description}}</p>
+
+            <form method="POST" action="/admin/bouquets/update">
+
+                <input type="hidden" name="id" value="{{.ID}}">
+
+                <label>Цена:</label>
+
+                <input type="number" name="price"
+                       min="0.01" step="0.01"
+                       value="{{.Price}}" required>
+
+                <label>
+                    <input type="checkbox" name="in_stock" value="yes"
+                           {{if .InStock}}checked {{end}}>
+                    В наличии
+                </label>
+
+                <button type="submit">Сохранить</button>
+
+            </form>
+
+        </div>
+
+    {{else}}
+
+        <p>Букетов пока нет.</p>
+
+    {{end}}
+
+    <h2>Все заказы</h2>
+
+    {{range .Orders}}
+
+        <div class="card">
+
+            <h3>Заказ №{{.ID}}</h3>
+
+            <p>ID покупателя: {{.UserID}}</p>
+
+            {{$order := .}}
+
+            {{range $.Bouquets}}
+
+                {{if eq .ID $order.BouquetID}}
+                    <p>Букет: {{.Name}}</p>
+                {{end}}
+
+            {{end}}
+
+            <p>Количество: {{.Quantity}}</p>
+
+            <p>Адрес доставки: {{.Address}}</p>
+
+            <p>Оплата:
+
+                {{if eq .PaymentMethod "cash"}}
+                    Наличными
+                {{else}}
+                    Картой при получении
+                {{end}}
+
+            </p>
+
+            <form method="POST" action="/admin/orders/status">
+
+                <input type="hidden" name="id" value="{{.ID}}">
+
+                <label>Статус:</label>
+
+                <select name="status">
+
+                    <option value="new" {{if eq .Status "new"}}selected {{end}}>
+                        Новый
+                    </option>
+
+                    <option value="accepted" {{if eq .Status "accepted"}}selected {{end}}>
+                        Принят
+                    </option>
+
+                    <option value="delivered" {{if eq .Status "delivered"}}selected {{end}}>
+                        Доставлен
+                    </option>
+
+                </select>
+
+                <button type="submit">Изменить статус</button>
+
+            </form>
+
+        </div>
+
+    {{else}}
+
+        <p>Заказов пока нет.</p>
+
+    {{end}}
+
+</main>
+
+</body>
+</html>
