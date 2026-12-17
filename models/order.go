@@ -15,6 +15,7 @@ type Order struct {
     UserID        UserID
     BouquetID     uint
     Quantity      int
+    TotalPrice    float64
     Address       string
     PaymentMethod string
     Courier       string
