@@ -63,3 +63,52 @@ func (s *OrderStore) Bouquet(ctx context.Context, id uint) (models.Bouquet, erro
 
     return bouquet, err
 }
+
+// Получение заказов конкретного пользователя
+func (s *OrderStore) ByUser(ctx context.Context, userID uint) ([]models.Order, error) {
+    var orders []models.Order
+
+    err := s.DB.WithContext(ctx).
+        Where("user_id = ?", userID).
+        Find(&orders).Error
+
+    return orders, err
+}
+
+// Отмена своего нового заказа
+func (s *OrderStore) Cancel(ctx context.Context, userID uint, orderID uint) error {
+    result := s.DB.WithContext(ctx).
+        Where(
+            "id = ? AND user_id = ? AND status = ?",
+            orderID, userID, models.StatusNew,
+        ).
+        Delete(&models.Order{})
+
+    if result.Error != nil {
+        return result.Error
+    }
+
+    if result.RowsAffected == 0 {
+        return gorm.ErrRecordNotFound
+    }
+
+    return nil
+}
+
+// Изменение статуса заказа администратором
+func (s *OrderStore) UpdateStatus(ctx context.Context, id uint, status models.OrderStatus) error {
+    result := s.DB.WithContext(ctx).
+        Model(&models.Order{}).
+        Where("id = ?", id).
+        Update("status", status)
+
+    if result.Error != nil {
+        return result.Error
+    }
+
+    if result.RowsAffected == 0 {
+        return gorm.ErrRecordNotFound
+    }
+
+    return nil
+}
