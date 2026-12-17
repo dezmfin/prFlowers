@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Вход — Flower Delivery</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff0f5;
+            color: #713c55;
+        }
+
+        header {
+            background: #e8a4bd;
+            color: white;
+            padding: 20px;
+            font-size: 30px;
+            font-style: italic;
+        }
+
+        nav {
+            background: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        nav a {
+            color: #b64d78;
+            margin: 15px;
+            font-size: 25px;
+            text-decoration: none;
+        }
+
+        form {
+            background: white;
+            max-width: 400px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #b64d78;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #e8a4bd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            background: #d979a0;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+
+        .error {
+            color: darkred;
+        }
+
+        a {
+            color: #b64d78;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌸 Flower Delivery</h1>
+</header>
+
+<nav>
+    <a href="/">Главная</a>
+    <a href="/bouquets">Каталог</a>
+    <a href="/register">Регистрация</a>
+</nav>
+
+<form method="POST" action="/login">
+
+    <h2>Вход в аккаунт</h2>
+
+    {{if .}}
+        <p class="error">{{.}}</p>
+    {{end}}
+
+    <label>Электронная почта:</label>
+
+    <input type="email" name="email"
+           autocomplete="username" required>
+
+    <label>Пароль:</label>
+
+    <input type="password" name="password"
+           autocomplete="current-password" required>
+
+    <button type="submit">Войти</button>
+
+    <p>
+        Нет аккаунта?
+        <a href="/register">Зарегистрироваться</a>
+    </p>
+
+</form>
+
+</body>
+</html>
